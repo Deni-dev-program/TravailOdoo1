@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Odoo ERP Integration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="bg-white shadow-md rounded-lg p-6 mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">Intégration Odoo ERP</h1>
+            <p class="text-gray-600 mt-2">Gestion des produits et commandes</p>
+        </header>
+
+        <div class="bg-white rounded-lg shadow-md mb-6">
+            <div class="flex border-b">
+                <button onclick="showTab('products')" id="tab-products" 
+                    class="tab-button px-6 py-4 font-semibold text-blue-600 border-b-2 border-blue-600">
+                    Produits
+                </button>
+                <button onclick="showTab('order')" id="tab-order" 
+                    class="tab-button px-6 py-4 font-semibold text-gray-600 hover:text-blue-600">
+                    Commande
+                </button>
+                <button onclick="showTab('tracking')" id="tab-tracking" 
+                    class="tab-button px-6 py-4 font-semibold text-gray-600 hover:text-blue-600">
+                    Suivi
+                </button>
+            </div>
+        </div>
+
+        <div id="content-products" class="tab-content">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Liste des Produits</h2>
+                    <button onclick="loadProducts()" 
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                        Actualiser
+                    </button>
+                </div>
+                <div id="products-loading" class="text-center py-8">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    <p class="mt-2 text-gray-600">Chargement des produits...</p>
+                </div>
+                <div id="products-error" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4"></div>
+                <div id="products-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+        </div>
+
+        <div id="content-order" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Créer une Commande</h2>
+                
+                <form id="order-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Produit (ID)
+                        </label>
+                        <input type="number" id="order-product-id" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Entrez l'ID du produit">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Quantité
+                        </label>
+                        <input type="number" id="order-quantity" required min="0.01" step="0.01" value="1"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            ID Partenaire (optionnel)
+                        </label>
+                        <input type="number" id="order-partner-id"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Laisser vide pour utiliser le partenaire par défaut">
+                    </div>
+                    
+                    <button type="submit" 
+                        class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                        Créer la Commande
+                    </button>
+                </form>
+                
+                <div id="order-result" class="mt-6 hidden"></div>
+            </div>
+        </div>
+
+        <div id="content-tracking" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Suivi de Commande</h2>
+                
+                <form id="tracking-form" class="space-y-4 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            ID de la Commande
+                        </label>
+                        <input type="number" id="tracking-order-id" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="Entrez l'ID de la commande">
+                    </div>
+                    
+                    <button type="submit" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                        Rechercher
+                    </button>
+                </form>
+                
+                <div id="tracking-loading" class="hidden text-center py-8">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    <p class="mt-2 text-gray-600">Chargement...</p>
+                </div>
+                
+                <div id="tracking-result" class="hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+                button.classList.add('text-gray-600');
+            });
+            
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            
+            const activeButton = document.getElementById(`tab-${tabName}`);
+            activeButton.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+            activeButton.classList.remove('text-gray-600');
+        }
+
+        async function loadProducts() {
+            const container = document.getElementById('products-container');
+            const loading = document.getElementById('products-loading');
+            const errorDiv = document.getElementById('products-error');
+            
+            container.innerHTML = '';
+            loading.classList.remove('hidden');
+            errorDiv.classList.add('hidden');
+            
+            try {
+                const response = await fetch('/api/products');
+                const data = await response.json();
+                
+                if (data.success && data.products) {
+                    if (data.products.length === 0) {
+                        container.innerHTML = '<p class="text-gray-600 text-center py-8">Aucun produit trouvé.</p>';
+                    } else {
+                        container.innerHTML = data.products.map(product => `
+                            <div class="bg-white border border-gray-200 rounded-lg p-6 card-hover transition-all shadow-sm">
+                                <h3 class="text-xl font-bold text-gray-800 mb-2">${escapeHtml(product.name)}</h3>
+                                <p class="text-gray-600 mb-2">ID: ${product.id}</p>
+                                ${product.code ? `<p class="text-gray-500 text-sm mb-2">Code: ${escapeHtml(product.code)}</p>` : ''}
+                                <p class="text-2xl font-bold text-green-600">${product.price.toFixed(2)} €</p>
+                                <button onclick="addToCart(${product.id})" 
+                                    class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg transition-colors">
+                                    Ajouter au panier
+                                </button>
+                            </div>
+                        `).join('');
+                    }
+                } else {
+                    throw new Error('Format de réponse invalide');
+                }
+            } catch (error) {
+                errorDiv.textContent = `Erreur: ${error.message}`;
+                errorDiv.classList.remove('hidden');
+                container.innerHTML = '';
+            } finally {
+                loading.classList.add('hidden');
+            }
+        }
+
+        function addToCart(productId) {
+            showTab('order');
+            document.getElementById('order-product-id').value = productId;
+            document.getElementById('order-quantity').focus();
+        }
+
+        document.getElementById('order-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const productId = parseInt(document.getElementById('order-product-id').value);
+            const quantity = parseFloat(document.getElementById('order-quantity').value);
+            const partnerId = document.getElementById('order-partner-id').value;
+            
+            const resultDiv = document.getElementById('order-result');
+            resultDiv.classList.remove('hidden');
+            resultDiv.innerHTML = '<div class="text-center py-4"><div class="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-green-600"></div></div>';
+            
+            try {
+                const formData = new FormData();
+                formData.append('product_id', productId);
+                formData.append('quantity', quantity);
+                if (partnerId) {
+                    formData.append('partner_id', parseInt(partnerId));
+                }
+                
+                const response = await fetch('/api/orders', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+                            <p class="font-semibold">${data.message}</p>
+                            <p class="mt-2">ID de la commande: <strong>${data.order_id}</strong></p>
+                        </div>
+                    `;
+                    document.getElementById('order-form').reset();
+                } else {
+                    throw new Error(data.detail || 'Erreur lors de la création de la commande');
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                        <p class="font-semibold">Erreur</p>
+                        <p class="mt-2">${error.message}</p>
+                    </div>
+                `;
+            }
+        });
+
+        document.getElementById('tracking-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const orderId = parseInt(document.getElementById('tracking-order-id').value);
+            const resultDiv = document.getElementById('tracking-result');
+            const loadingDiv = document.getElementById('tracking-loading');
+            
+            resultDiv.classList.add('hidden');
+            loadingDiv.classList.remove('hidden');
+            
+            try {
+                const response = await fetch(`/api/orders/${orderId}`);
+                const data = await response.json();
+                
+                if (data.success && data.order) {
+                    const order = data.order;
+                    resultDiv.innerHTML = `
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">Informations de la Commande</h3>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="font-semibold text-gray-700">Nom:</span>
+                                    <span class="text-gray-800">${escapeHtml(order.name)}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-semibold text-gray-700">ID:</span>
+                                    <span class="text-gray-800">${order.id}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-semibold text-gray-700">État:</span>
+                                    <span class="px-3 py-1 rounded-full text-sm font-semibold ${
+                                        order.state === 'Brouillon' ? 'bg-yellow-100 text-yellow-800' :
+                                        order.state === 'Confirmé' ? 'bg-blue-100 text-blue-800' :
+                                        order.state === 'Fait' ? 'bg-green-100 text-green-800' :
+                                        'bg-gray-100 text-gray-800'
+                                    }">${escapeHtml(order.state)}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-semibold text-gray-700">Montant Total:</span>
+                                    <span class="text-green-600 font-bold">${order.amount_total.toFixed(2)} €</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-semibold text-gray-700">Partenaire:</span>
+                                    <span class="text-gray-800">${escapeHtml(order.partner_id)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    throw new Error('Commande non trouvée');
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                        <p class="font-semibold">Erreur</p>
+                        <p class="mt-2">${error.message}</p>
+                    </div>
+                `;
+            } finally {
+                loadingDiv.classList.add('hidden');
+                resultDiv.classList.remove('hidden');
+            }
+        });
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadProducts();
+        });
+    </script>
+</body>
+</html>
